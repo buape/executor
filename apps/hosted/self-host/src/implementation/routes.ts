@@ -166,7 +166,10 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
     if (appDomainSettings.cfToken !== undefined && appDomainBase !== undefined) {
       yield* Effect.gen(function* () {
         while (true) {
-          yield* appDomainSweep(appDomainSettings, appDomainsSql).pipe(
+          yield* appDomainSweep(
+            { ...appDomainSettings, base: appDomainBase },
+            appDomainsSql,
+          ).pipe(
             Effect.catch(() => Effect.void),
           );
           yield* Effect.sleep("60 seconds");
