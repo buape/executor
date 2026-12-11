@@ -79,6 +79,31 @@ const listOrgSlugs = (sql: SqlClient) =>
     return slugs;
   }).pipe(Effect.catch(() => Effect.succeed(new Set<string>())));
 
+/**
+ * Deployed apps that can serve pages. Exact hosts only — blanket org wildcards
+ * would shadow other services sharing the zone (e.g. Orbit custom domains).
+ */
+const listAppHosts = (sql: SqlClient) =>
+  Effect.gen(function* () {
+    const rows = (yield* sql`select a.slug as app, o.slug as organization
+      from executor_apps a
+      join organization o on a.owner = o.id or a.owner = 'organization:' || o.id
+      where a.active_deployment is not null
+        or exists (select 1 from apps_host_active h where h.app = a.id)`) as ReadonlyArray<{
+      readonly app: string;
+      readonly organization: string;
+    }>;
+    const hosts = new Set<string>();
+    for (const row of rows) {
+      const app = row.app.toLowerCase();
+      const organization = row.organization.toLowerCase();
+      if (!Schema.is(AppUiHostnameLabel)(row.app) || !Schema.is(AppUiHostnameLabel)(row.organization))
+        continue;
+      hosts.add(`${app}.${organization}`);
+    }
+    return hosts;
+  }).pipe(Effect.catch(() => Effect.succeed(new Set<string>())));
+
 const cfRequest = async (
   token: string,
   path: string,
@@ -118,7 +143,7 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
     const { base, recordTarget, cfToken } = config;
     if (base === undefined || cfToken === undefined) return;
     const target = stripDot(recordTarget ?? base);
-    const slugs = yield* listOrgSlugs(sql);
+    const appHosts = yield* listAppHosts(sql);
     let zoneId: string | undefined;
     let existing: ReadonlyArray<CfRecord> = [];
     try {
@@ -150,8 +175,8 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
       existing.map((record) => [stripDot(record.name), record as CfRecord]),
     );
 
-    for (const slug of slugs) {
-      const name = stripDot(`*.${slug}.${base}`);
+    for (const host of appHosts) {
+      const name = stripDot(`${host}.${base}`);
       const found = byName.get(name);
       try {
         if (found === undefined) {
@@ -162,11 +187,10 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
             }),
           );
         } else if (stripDot(found.content) !== target) {
-          yield* Effect.promise(() =>
-            cfRequest(cfToken, `/zones/${zoneId}/dns_records/${found.id}`, {
-              method: "PATCH",
-              body: { content: target },
-            }),
+          // A record with a different target already exists — assume it belongs to
+          // another service on this zone and leave it alone.
+          yield* Effect.logWarning(
+            `app-domains: ${name} already points at ${found.content}, leaving it alone`,
           );
         }
       } catch {
@@ -177,10 +201,10 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
     const suffix = `.${stripDot(base)}`;
     for (const record of existing) {
       const name = stripDot(record.name);
-      if (!name.startsWith("*.") || !name.endsWith(suffix)) continue;
+      if (name.startsWith("*") || !name.endsWith(suffix)) continue;
       if (stripDot(record.content) !== target) continue;
-      const slug = name.slice(2, name.length - suffix.length);
-      if (slug.includes(".") || slug === "" || slugs.has(slug)) continue;
+      const host = name.slice(0, name.length - suffix.length);
+      if (host.includes("*") || host === "" || !appHosts.has(host)) continue;
       try {
         yield* Effect.promise(() =>
           cfRequest(cfToken, `/zones/${zoneId}/dns_records/${record.id}`, {
@@ -191,5 +215,5 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
         // retried by the next sweep
       }
     }
-    yield* Effect.logInfo(`app-domains: sweep pass (${slugs.size} orgs)`);
+    yield* Effect.logInfo(`app-domains: sweep pass (${appHosts.size} app pages)`);
   });
