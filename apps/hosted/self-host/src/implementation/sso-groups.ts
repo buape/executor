@@ -46,6 +46,7 @@ export const selfHostSsoGroupSync = Effect.gen(function* () {
         yield* sql`insert into hosted_group_members (group_id, member_id)
           values (${groupId}, ${member}) on conflict do nothing`;
       }
+      yield* Effect.logInfo(`sso-group-sync: ${groups.length} groups (org ${organization})`);
     }).pipe(
       Effect.provideService(SqlClient.SqlClient, sql),
       Effect.withSpan("self-host.sso-group-sync"),
