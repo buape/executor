@@ -23,7 +23,7 @@ export const Route = createRootRoute({
   shellComponent: DashboardDocument,
   beforeLoad: async ({ location }) => {
     if (!import.meta.env.SSR) return;
-    requireSession(serverDocument(), location.pathname, ["/login"]);
+    requireSession(serverDocument(), location.pathname, ["/login", "/login/password"]);
     await restoreLastOrganization(serverDocument(), location.pathname);
   },
   component: Root,
