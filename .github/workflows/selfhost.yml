@@ -71,6 +71,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
+          file: apps/hosted/self-host/Dockerfile
           platforms: ${{ matrix.platform }}
           build-args: EXECUTOR_BUILD_VERSION=${{ needs.version.outputs.version }}
           outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
