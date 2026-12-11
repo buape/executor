@@ -18,10 +18,12 @@ export const decodeSsoGroups: SsoGroupNames = (idToken) => {
   try {
     const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
     const payload = JSON.parse(atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4))) as {
+      executor_groups?: unknown;
       groups?: unknown;
     };
-    if (!Array.isArray(payload.groups)) return [];
-    return payload.groups.filter((group): group is string => typeof group === "string").map(
+    const claimed = payload.executor_groups ?? payload.groups;
+    if (!Array.isArray(claimed)) return [];
+    return claimed.filter((group): group is string => typeof group === "string").map(
       (group) => group.trim(),
     ).filter((group) => group.length > 0 && group.length <= 80);
   } catch {
