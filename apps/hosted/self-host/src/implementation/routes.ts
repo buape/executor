@@ -48,7 +48,7 @@ import {
   appDomainsConfig,
   makeAppUiAskHandler,
   type AppUiAddresses,
-} from "./implementation/app-domains.ts";
+} from "./app-domains.ts";
 import { GroupDatabase } from "@executor-js/hosted-server/groups";
 import { appSignInCallbackPath } from "apps/ui/auth";
 import {
