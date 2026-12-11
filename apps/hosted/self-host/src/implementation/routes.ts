@@ -43,6 +43,13 @@ import {
 } from "@executor-js/hosted-server";
 import { recordRequestRejections, requestTiming } from "@executor-js/telemetry/http";
 import { appAddresses, hostedAppUi } from "@executor-js/hosted-server/app-ui";
+import {
+  appDomainSweep,
+  appDomainsConfig,
+  makeAppUiAskHandler,
+  type AppUiAddresses,
+} from "./implementation/app-domains.ts";
+import { GroupDatabase } from "@executor-js/hosted-server/groups";
 import { appSignInCallbackPath } from "apps/ui/auth";
 import {
   AppUiApi,
@@ -148,6 +155,24 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
     });
     const addresses = appAddresses(auth.origin, yield* appUiBaseUrl(auth.origin));
     const executor = yield* Effect.flatten(HostedExecutor).pipe(Effect.provide(executorServices));
+    const appDomainsSql = yield* Effect.flatten(GroupDatabase).pipe(
+      Effect.provide(executorServices),
+    );
+    const appDomainBase = yield* Effect.gen(function* () {
+      const base = yield* appUiBaseUrl(auth.origin);
+      return base === undefined ? undefined : new URL(base).hostname;
+    });
+    const appDomainSettings = yield* appDomainsConfig;
+    if (appDomainSettings.cfToken !== undefined && appDomainBase !== undefined) {
+      yield* Effect.gen(function* () {
+        while (true) {
+          yield* appDomainSweep(appDomainSettings, appDomainsSql).pipe(
+            Effect.catch(() => Effect.void),
+          );
+          yield* Effect.sleep("60 seconds");
+        }
+      }).pipe(Effect.forkScoped);
+    }
     const appUi = hostedAppUi(addresses, undefined, options.appsHost?.ui(executor));
     const appView = Layer.succeed(
       HostedExecutor,
@@ -267,6 +292,11 @@ export const selfHostRouteMap = <DashboardE, DashboardR>(options: {
           desktopProtectedResource,
         ),
       ).pipe(HttpRouter.provideRequest(auth.apiIdentity)),
+      HttpRouter.add(
+        "GET",
+        "/api/app-ui/owns-host",
+        makeAppUiAskHandler({ fromHost: addresses.fromHost } as AppUiAddresses, appDomainsSql),
+      ).pipe(HttpRouter.provideRequest(executorServices)),
       HttpRouter.add("GET", "/app-auth", appUi.signIn(dashboard)).pipe(
         HttpRouter.provideRequest(appView),
         HttpRouter.provideRequest(auth.appSessions),
