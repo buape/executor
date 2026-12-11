@@ -4,6 +4,7 @@ import {
   selfHostSsoDiscovery,
 } from "./implementation/auth-options.ts";
 import { selfHostRegistration, selfHostUserHooks } from "./implementation/registration.ts";
+import { selfHostSsoGroupSync } from "./implementation/sso-groups.ts";
 import {
   SelfHostMemberDeparted,
   selfHostMemberDeparture,
@@ -45,6 +46,7 @@ export const selfHostAuth = Effect.gen(function* () {
   const discovery = yield* selfHostSsoDiscovery(settings);
   const base = selfHostAuthOptions(settings, ["x-executor-client-ip"], discovery);
   const departed = yield* SelfHostMemberDeparted;
+  const syncSsoGroups = yield* selfHostSsoGroupSync;
   const options = {
     ...base,
     plugins: [
@@ -52,7 +54,7 @@ export const selfHostAuth = Effect.gen(function* () {
       selfHostRegistration(settings),
       ...(departed === undefined ? [] : [selfHostMemberDeparture(departed)]),
     ],
-    databaseHooks: selfHostUserHooks(settings),
+    databaseHooks: selfHostUserHooks(settings, syncSsoGroups),
     database,
     secret: Redacted.value(settings.secret),
   };
