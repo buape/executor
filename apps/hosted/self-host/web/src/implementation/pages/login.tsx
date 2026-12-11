@@ -11,7 +11,7 @@ import { Button } from "@executor-js/ui/components/button";
 import { Input } from "@executor-js/ui/components/input";
 import { Cause, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   configurationAtom,
   selfHostSignInAtom,
@@ -69,6 +69,7 @@ export function SelfHostLoginPage({ redirect, error: callbackError }: LoginProps
     );
   const invitation = new URL(redirect, page.origin).searchParams.get("invitation");
   const setup = config.value.setup;
+  const passwordMode = page.pathname === "/login/password";
   const registration = setup || (joining && invitation !== null);
   const complete = async (input: SelfHostSignIn) => {
     setError(null);
@@ -83,6 +84,15 @@ export function SelfHostLoginPage({ redirect, error: callbackError }: LoginProps
       );
     }
   };
+  if (!passwordMode && !setup && invitation === null && config.value.sso)
+    return (
+      <SsoDefaultLoginPage
+        redirect={redirect}
+        complete={complete}
+        waiting={pending.waiting}
+        error={error ?? (callbackError ? ssoRefusalExplanation(callbackError) : null)}
+      />
+    );
   return (
     <main className="auth-page flex flex-col min-h-dvh items-center justify-center p-[24px]">
       <section className="auth-form w-full max-w-85 flex flex-col gap-6 [&_form]:flex [&_form]:flex-col [&_form]:gap-4 [&_label]:flex [&_label]:flex-col [&_label]:gap-1.75 [&_label]:text-[13px] [&_label]:font-medium [&_input]:h-10.5 [&_form_>_button]:min-h-10.5 [&_.wordmark]:p-0 [&_.wordmark]:h-8 [&_.wordmark]:min-h-8 [&_.wordmark]:w-auto [&_.wordmark]:justify-start">
@@ -176,6 +186,58 @@ export function SelfHostLoginPage({ redirect, error: callbackError }: LoginProps
               Try again
             </Button>
           </div>
+        )}
+        <LoginLegalFooter
+          privacyUrl="https://executor.sh/privacy"
+          termsUrl="https://executor.sh/terms"
+        />
+      </section>
+    </main>
+  );
+}
+
+function SsoDefaultLoginPage({
+  redirect,
+  complete,
+  waiting,
+  error,
+}: {
+  readonly redirect: string;
+  readonly complete: (input: SelfHostSignIn) => Promise<void>;
+  readonly waiting: boolean;
+  readonly error: string | null;
+}) {
+  useDocumentTitle(productTitle("Sign in"));
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (attempted.current) return;
+    attempted.current = true;
+    void complete({ kind: "sso", redirect });
+  }, [complete, redirect]);
+  const passwordUrl = `/login/password?redirect=${encodeURIComponent(redirect)}`;
+  return (
+    <main className="auth-page flex flex-col min-h-dvh items-center justify-center p-[24px]">
+      <section className="auth-form flex w-full max-w-85 flex-col gap-6 [&_.wordmark]:h-8 [&_.wordmark]:min-h-8 [&_.wordmark]:w-auto [&_.wordmark]:justify-start [&_.wordmark]:p-0 [&_form_>_button]:min-h-10.5 [&_label]:flex [&_label]:flex-col [&_label]:gap-1.75 [&_label]:text-[13px] [&_label]:font-medium [&_input]:h-10.5">
+        <div className="wordmark flex h-12 items-center gap-2 py-0 px-[8px] font-mono text-[15px] font-medium [&_img]:h-5.25 [&_img]:w-5.25 max-[740px]:h-11 max-[740px]:w-11 max-[740px]:justify-center max-[740px]:p-0">
+          <img src="/favicon.png" alt="" />
+          executor
+        </div>
+        <h1 className="text-[22px] font-semibold leading-[1.35] tracking-[-0.035em]">
+          Sign in to Executor
+        </h1>
+        <Button loading={waiting} onClick={() => void complete({ kind: "sso", redirect })}>
+          Continue with SSO
+        </Button>
+        <a
+          className="text-muted-foreground text-[13px] text-center underline-offset-2 hover:underline"
+          href={passwordUrl}
+        >
+          Sign in with password
+        </a>
+        {error && (
+          <p className="auth-error text-destructive text-[13px]" role="alert">
+            {error}
+          </p>
         )}
         <LoginLegalFooter
           privacyUrl="https://executor.sh/privacy"

@@ -19,6 +19,7 @@ import { Route as AccountIndexRouteImport } from './routes/account.index'
 import { Route as AccountProfileRouteImport } from './routes/account.profile'
 import { Route as AccountSecurityRouteImport } from './routes/account.security'
 import { Route as AccountTokensRouteImport } from './routes/account.tokens'
+import { Route as LoginPasswordRouteImport } from './routes/login.password'
 import { Route as McpAuthorizeRouteImport } from './routes/mcp.authorize'
 import { Route as OauthCallbackRouteImport } from './routes/oauth.callback'
 import { Route as OrgOrganizationSlugRouteImport } from './routes/org.$organizationSlug'
@@ -93,6 +94,11 @@ const AccountTokensRoute = AccountTokensRouteImport.update({
   id: '/tokens',
   path: '/tokens',
   getParentRoute: () => AccountRoute,
+} as any)
+const LoginPasswordRoute = LoginPasswordRouteImport.update({
+  id: '/password',
+  path: '/password',
+  getParentRoute: () => LoginRoute,
 } as any)
 const McpAuthorizeRoute = McpAuthorizeRouteImport.update({
   id: '/mcp/authorize',
@@ -241,10 +247,11 @@ export interface FileRoutesByFullPath {
   '/app-auth': typeof AppAuthRoute
   '/device': typeof DeviceRoute
   '/invite': typeof InviteRoute
-  '/login': typeof LoginRoute
+  '/login': typeof LoginRouteWithChildren
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
   '/account/tokens': typeof AccountTokensRoute
+  '/login/password': typeof LoginPasswordRoute
   '/mcp/authorize': typeof McpAuthorizeRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/org/$organizationSlug': typeof OrgOrganizationSlugRouteWithChildren
@@ -276,10 +283,11 @@ export interface FileRoutesByTo {
   '/app-auth': typeof AppAuthRoute
   '/device': typeof DeviceRoute
   '/invite': typeof InviteRoute
-  '/login': typeof LoginRoute
+  '/login': typeof LoginRouteWithChildren
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
   '/account/tokens': typeof AccountTokensRoute
+  '/login/password': typeof LoginPasswordRoute
   '/mcp/authorize': typeof McpAuthorizeRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/account': typeof AccountIndexRoute
@@ -312,10 +320,11 @@ export interface FileRoutesById {
   '/app-auth': typeof AppAuthRoute
   '/device': typeof DeviceRoute
   '/invite': typeof InviteRoute
-  '/login': typeof LoginRoute
+  '/login': typeof LoginRouteWithChildren
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
   '/account/tokens': typeof AccountTokensRoute
+  '/login/password': typeof LoginPasswordRoute
   '/mcp/authorize': typeof McpAuthorizeRoute
   '/oauth/callback': typeof OauthCallbackRoute
   '/org/$organizationSlug': typeof OrgOrganizationSlugRouteWithChildren
@@ -354,6 +363,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/security'
     | '/account/tokens'
+    | '/login/password'
     | '/mcp/authorize'
     | '/oauth/callback'
     | '/org/$organizationSlug'
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/security'
     | '/account/tokens'
+    | '/login/password'
     | '/mcp/authorize'
     | '/oauth/callback'
     | '/account'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/account/profile'
     | '/account/security'
     | '/account/tokens'
+    | '/login/password'
     | '/mcp/authorize'
     | '/oauth/callback'
     | '/org/$organizationSlug'
@@ -457,7 +469,7 @@ export interface RootRouteChildren {
   AppAuthRoute: typeof AppAuthRoute
   DeviceRoute: typeof DeviceRoute
   InviteRoute: typeof InviteRoute
-  LoginRoute: typeof LoginRoute
+  LoginRoute: typeof LoginRouteWithChildren
   McpAuthorizeRoute: typeof McpAuthorizeRoute
   OauthCallbackRoute: typeof OauthCallbackRoute
   OrgOrganizationSlugRoute: typeof OrgOrganizationSlugRouteWithChildren
@@ -536,6 +548,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/account/tokens'
       preLoaderRoute: typeof AccountTokensRouteImport
       parentRoute: typeof AccountRoute
+    }
+    '/login/password': {
+      id: '/login/password'
+      path: '/password'
+      fullPath: '/login/password'
+      preLoaderRoute: typeof LoginPasswordRouteImport
+      parentRoute: typeof LoginRoute
     }
     '/mcp/authorize': {
       id: '/mcp/authorize'
@@ -725,6 +744,16 @@ const AccountRouteChildren: AccountRouteChildren = {
 const AccountRouteWithChildren =
   AccountRoute._addFileChildren(AccountRouteChildren)
 
+interface LoginRouteChildren {
+  LoginPasswordRoute: typeof LoginPasswordRoute
+}
+
+const LoginRouteChildren: LoginRouteChildren = {
+  LoginPasswordRoute: LoginPasswordRoute,
+}
+
+const LoginRouteWithChildren = LoginRoute._addFileChildren(LoginRouteChildren)
+
 interface OrgOrganizationSlugRouteChildren {
   OrgOrganizationSlugActivityRoute: typeof OrgOrganizationSlugActivityRoute
   OrgOrganizationSlugApiKeysRoute: typeof OrgOrganizationSlugApiKeysRoute
@@ -798,7 +827,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppAuthRoute: AppAuthRoute,
   DeviceRoute: DeviceRoute,
   InviteRoute: InviteRoute,
-  LoginRoute: LoginRoute,
+  LoginRoute: LoginRouteWithChildren,
   McpAuthorizeRoute: McpAuthorizeRoute,
   OauthCallbackRoute: OauthCallbackRoute,
   OrgOrganizationSlugRoute: OrgOrganizationSlugRouteWithChildren,

@@ -115,7 +115,7 @@ export const selfHostAuthOptions = (
     ...base,
     emailAndPassword: { enabled: true, disableSignUp: true },
     plugins: [
-      organization({ disableOrganizationDeletion: true, allowUserToCreateOrganization: false }),
+      organization({ disableOrganizationDeletion: true, allowUserToCreateOrganization: true }),
       ...base.plugins,
       genericOAuth({
         config:

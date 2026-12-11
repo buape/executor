@@ -75,7 +75,7 @@ export const selfHostSignInAtom = BrowserAtoms.fn((input: SelfHostSignIn, get) =
               {
                 provider: "sso",
                 callbackURL: signInCallback(input.redirect),
-                errorCallbackURL: `/login?redirect=${encodeURIComponent(input.redirect)}`,
+                errorCallbackURL: `/login/password?redirect=${encodeURIComponent(input.redirect)}`,
               },
               options,
             ),

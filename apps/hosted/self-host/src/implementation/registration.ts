@@ -74,9 +74,17 @@ const isSsoCallback = (ctx: GenericEndpointContext) =>
 const instanceOrganization = (ctx: GenericEndpointContext) =>
   Effect.gen(function* () {
     const adapter = yield* adapterFor(ctx);
-    const organizations = yield* call(() => adapter.findMany({ model: "organization", limit: 2 }));
-    if (organizations.length !== 1) {
-      const message = "The instance must have exactly one organization. Contact its administrator.";
+    // The instance organization is the first one created: setup makes it (slug
+    // "executor") and sessions default to it. Members may create more organizations.
+    const organizations = yield* call(() =>
+      adapter.findMany({
+        model: "organization",
+        limit: 1,
+        sortBy: { field: "createdAt", direction: "asc" },
+      }),
+    );
+    if (organizations.length === 0) {
+      const message = "The instance must have at least one organization. Contact its administrator.";
       return yield* isSsoCallback(ctx)
         ? refuseSso(SsoRefusal.instanceNotReady, message)
         : deny(message);

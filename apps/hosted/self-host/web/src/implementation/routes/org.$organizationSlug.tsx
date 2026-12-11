@@ -31,7 +31,7 @@ function SelfHostShell({ children }: { readonly children: ReactNode }) {
   const update = useSelfHostUpdate();
   return (
     <DashboardShell
-      allowCreateOrganization={false}
+      allowCreateOrganization={true}
       navigation={<Navigation />}
       notice={Option.isSome(update) && <SelfHostUpdateBlock update={update.value} />}
     >
