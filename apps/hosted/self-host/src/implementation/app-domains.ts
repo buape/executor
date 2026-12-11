@@ -201,10 +201,21 @@ export const appDomainSweep = (config: AppDomainsConfig, sql: SqlClient) =>
     const suffix = `.${stripDot(base)}`;
     for (const record of existing) {
       const name = stripDot(record.name);
-      if (name.startsWith("*") || !name.endsWith(suffix)) continue;
+      if (!name.endsWith(suffix)) continue;
       if (stripDot(record.content) !== target) continue;
       const host = name.slice(0, name.length - suffix.length);
-      if (host.includes("*") || host === "" || !appHosts.has(host)) continue;
+      if (host === "") continue;
+      if (host.startsWith("*")) {
+        // legacy per-org wildcard from an earlier sweep; the zone belongs to us
+        // but blanket records shadowed other services' expectations, so remove
+        yield* Effect.promise(() =>
+          cfRequest(cfToken, `/zones/${zoneId}/dns_records/${record.id}`, {
+            method: "DELETE",
+          }),
+        ).pipe(Effect.catch(() => Effect.void));
+        continue;
+      }
+      if (!appHosts.has(host)) continue;
       try {
         yield* Effect.promise(() =>
           cfRequest(cfToken, `/zones/${zoneId}/dns_records/${record.id}`, {
