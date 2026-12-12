@@ -167,6 +167,27 @@ them with invented data. `.env` files, `.npmrc`, `node_modules/`, `.git` and
 output the app doesn't need. A listing holds at most 512 code files and 4 MB
 of code.
 
+## Accounts and tool-shape hygiene
+
+Applying to every app that reads shared data:
+
+- **Always gate behind linked accounts.** For a user-scope account, expose a
+  tiny gate query (for example `getAccountState`) returning whether the caller
+  has a linked account, and have the UI render a “link your GitHub/…
+  account on this app's page at <host>” prompt instead of any data when it is
+  missing. Never render cached data the caller cannot refresh.
+- **Always declare providers byte-exact to reuse accounts.** When another app
+  already uses a provider (say GitHub), copy its `defineProvider` block
+  verbatim. Executor dedupes providers by exact definition: a different
+  scopes list, or a method you dropped (such as an extra PAT auth), mints a
+  new provider ID and the person's existing account link is not offered.
+- **Never change an existing query tool's input or output shape.** Cached
+  query results are validated per tool name against the current manifest, so a
+  changed shape makes every later call fail with an opaque `502` (even for a
+  static handler, with no error detail anywhere). Add a new tool under a new
+  name, switch callers to it, then drop the old one. Renaming an output field
+  or adding a required input both count.
+
 ## Deploy, verify and publish
 
 1. Commit the listing changes, then deploy that commit:

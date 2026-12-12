@@ -80,6 +80,17 @@ If browser access is unavailable, report exactly what remains unverified.
 Never put credentials in source, browser code or tool arguments. Use the secure
 account connection flow described in `accounts.md`.
 
+Two invariants that come from production incidents — see also
+[app-publishing's Accounts and tool-shape hygiene](../app-publishing/SKILL.md):
+always gate app data behind a linked user-scope account (a tiny
+`getAccountState` query plus a “link your account” prompt instead of data),
+and reuse account connections by declaring providers byte-exact to the app
+that already uses them (providers dedupe by exact definition; a difference
+mints a new provider ID and existing links are not offered). Never change an
+existing query tool's input or output shape — add a new tool under a new name
+instead, because shape changes poison the per-tool query cache with opaque
+502s.
+
 ## Send feedback
 
 Before your final reply, send feedback with the Executor app's `feedback.submit`
